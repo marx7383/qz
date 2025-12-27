@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晴栀环境解码 - 赛博风服务页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: '微软雅黑', sans-serif;
+        }
+        body {
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+        /* 视频背景样式（保留自定义入口，样式优化） */
+        .video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 保持视频比例并覆盖全屏 */
+            z-index: -1; /* 置于内容下方 */
+            filter: brightness(0.3); /* 降低亮度，避免影响文字可读性 */
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 50px 20px;
+            position: relative; /* 确保内容在视频上方 */
+        }
+        .title {
+            text-align: center;
+            font-size: 48px;
+            color: #40c0ff;
+            text-shadow: 0 0 10px #40c0ff, 0 0 20px #40c0ff;
+            margin-bottom: 20px;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 18px;
+            color: #ff4090;
+            margin-bottom: 50px;
+        }
+        .card-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        .card {
+            background: rgba(15, 15, 40, 0.8);
+            border: 2px solid #8040ff;
+            border-radius: 15px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 0 20px rgba(128, 64, 255, 0.3);
+            transition: all 0.3s ease;
+            /* 新增：固定卡片高度，确保按钮平齐的基础 */
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 30px rgba(128, 64, 255, 0.6);
+        }
+        .card-price {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: #40c0ff;
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .card-title {
+            font-size: 24px;
+            color: #ff4090;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #40c0ff;
+            padding-bottom: 10px;
+        }
+        .card-list {
+            list-style: none;
+            margin-bottom: 30px;
+        }
+        .card-list li {
+            padding: 8px 0;
+            color: #40ffd0;
+            display: flex;
+            align-items: center;
+        }
+        .card-list li::before {
+            content: "✓";
+            color: #ff4090;
+            margin-right: 10px;
+        }
+        .card-desc {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        /* 调整购买按钮样式，确保平齐 */
+        .buy-btn-wrap {
+            /* 关键：自动填充剩余空间，将按钮推至卡片底部 */
+            margin-top: auto;
+        }
+        .buy-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(to right, #ff4090, #8040ff);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 64, 144, 0.5);
+            transition: all 0.3s ease;
+            /* 移除可能导致错位的样式，确保统一 */
+            display: block;
+            border: 0;
+            outline: none;
+        }
+        .buy-btn:hover {
+            box-shadow: 0 0 20px rgba(255, 64, 144, 0.8);
+            transform: scale(1.05);
+        }
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #111;
+            border: 2px solid #40c0ff;
+            border-radius: 15px;
+            padding: 30px;
+            width: 500px;
+            text-align: center;
+        }
+        .pay-img {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        .pay-img img {
+            width: 200px;
+            height: 200px;
+            border: 1px solid #fff;
+        }
+        .code-box {
+            margin: 20px 0;
+            padding: 15px;
+            background: #222;
+            border-radius: 10px;
+            font-size: 20px;
+            color: #40ffd0;
+            letter-spacing: 2px;
+        }
+        .close-btn {
+            padding: 10px 20px;
+            background: #ff4090;
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 900px) {
+            .card-group {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 600px) {
+            .card-group {
+                grid-template-columns: 1fr;
+            }
+            .modal-content {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态视频背景（保留自定义入口，你只需替换src中的视频路径即可） -->
+    <video class="video-bg" autoplay muted loop playsinline>
+        <!-- 替换下面的src为你的视频本地路径或网络地址（支持mp4/ogg/webm格式） -->
+        <source src="多重影像.mp4" type="video/mp4">
+        <!-- 可选：添加其他格式视频作为兼容，按需保留/删除 -->
+        <!-- <source src="your-video.ogg" type="video/ogg"> -->
+        <!-- <source src="your-video.webm" type="video/webm"> -->
+    </video>
+<!-- 新增：音频播放代码（直接复制这一段即可） -->
+<audio id="bgAudio" autoplay loop preload="auto" style="display: none;">
+    <!-- 替换 src 为你的音频文件路径，支持mp3（推荐）/ogg格式 -->
+    <source src="./audio/bg-music.mp3" type="audio/mpeg">
+    <source src="your-audio.ogg" type="audio/ogg">
+</audio>
+    <div class="container">
+        <h1 class="title" id="main-title">晴栀环境解码</h1>
+        <p class="subtitle" id="sub-title">全网最干净稳定的环境解码服务</p>
+
+        <div class="card-group">
+            <!-- 标准解码卡片 -->
+            <div class="card">
+                <div class="card-price" id="price1">¥80</div>
+                <h2 class="card-title" id="title1">标准解码</h2>
+                <p class="card-desc" id="tag1">基础·机器码修复</p>
+                <ul class="card-list">
+                    <li id="item1-1">Win10 22H2 企业级系统框架</li>
+                    <li id="item1-2">定制动态/静态环境</li>
+                    <li id="item1-3">历史封禁痕迹清理</li>
+                </ul>
+                <p class="card-desc" id="desc1">
+                    稳定不掉码<br>
+                    修复黑机造成的封禁
+                </p>
+                <!-- 新增包裹层，确保按钮平齐 -->
+                <div class="buy-btn-wrap">
+                    <button class="buy-btn" onclick="openModal('标准解码', 80)">立即购买</button>
+                </div>
+            </div>
+
+            <!-- 底层硬改卡片 -->
+            <div class="card">
+                <div class="card-price" id="price2">¥128</div>
+                <h2 class="card-title" id="title2">底层硬改</h2>
+                <p class="card-desc" id="tag2">热门·长期稳定</p>
+                <ul class="card-list">
+                    <li id="item2-1">Win10 22H2 企业级系统框架</li>
+                    <li id="item2-2">底层定制动态/静态环境</li>
+                    <li id="item2-3">历史封禁痕迹清理</li>
+                    <li id="item2-4">硬性底层修改与环境优化</li>
+                    <li id="item2-5">关键参数校核与修复</li>
+                </ul>
+                <p class="card-desc" id="desc2">
+                    适用于多次解码失败的顽固标记<br>
+                    解决硬件因素导致的频繁封禁
+                </p>
+                <!-- 新增包裹层，确保按钮平齐 -->
+                <div class="buy-btn-wrap">
+                    <button class="buy-btn" onclick="openModal('底层硬改', 128)">立即购买</button>
+                </div>
+            </div>
+
+            <!-- 红丸定制卡片 -->
+            <div class="card">
+                <div class="card-price" id="price3">¥168</div>
+                <h2 class="card-title" id="title3">红丸定制</h2>
+                <p class="card-desc" id="tag3">旗舰·定制方案</p>
+                <ul class="card-list">
+                    <li id="item3-1">Win10 22H2 企业级系统框架</li>
+                    <li id="item3-2">历史封禁痕迹清理</li>
+                    <li id="item3-3">底层标记文件硬改</li>
+                    <li id="item3-4">网络与系统环境优化</li>
+                    <li id="item3-5">关键参数校核与修复</li>
+                    <li id="item3-6">内核参数重置</li>
+                    <li id="item3-7">虚拟内存与索引重构</li>
+                    <li id="item3-8">同步微软安全签名</li>
+                </ul>
+                <p class="card-desc" id="desc3">
+                    适用于多次解码失败的顽固标记<br>
+                    环境的最终解决方案<br>
+                    90天内质保·永久质保不脱落
+                </p>
+                <!-- 新增包裹层，确保按钮平齐 -->
+                <div class="buy-btn-wrap">
+                    <button class="buy-btn" onclick="openModal('红丸定制', 168)">立即购买</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer" id="footer-text">
+            我们会针对所有可能被系统或应用识别的底层硬件与虚拟化参数，进行一致性处理与标准化优化。<br>
+            覆盖范围包括主板与固件信息、处理器与缓存标识、内存模组参数、存储设备标识、控制器ID、显卡与驱动数据等，从而保证环境在多维度上的稳定性与一致性。<br>
+            本服务仅面向因误封或机器码故障导致游戏无法正常登录的客户，属于电脑的维修与恢复，不涉及其他用途
+        </div>
+    </div>
+
+    <!-- 购买弹窗 -->
+    <div class="modal" id="buyModal">
+        <div class="modal-content">
+            <h2 id="modal-title">购买【标准解码】</h2>
+            <p>请选择支付方式完成付款，付款后将生成18位验证码</p>
+            <div class="pay-img">
+                <div>
+                    <p>微信支付</p>
+                    <img src="./images/wxpay.png" alt="微信收款码">
+                </div>
+                <div>
+                    <p>支付宝支付</p>
+                    <img src="./images/alipay.png" alt="支付宝收款码">
+                </div>
+            </div>
+            <p>付款完成后点击下方按钮生成验证码</p>
+            <button onclick="generateCode()" class="buy-btn">生成18位验证码</button>
+            <div class="code-box" id="verifyCode">验证码将在此显示</div>
+            <button class="close-btn" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 可自定义配置：替换任意文字/价格
+        const customText = {
+            mainTitle: "晴栀环境解码",
+            subTitle: "全网最干净稳定的环境解码服务",
+            title1: "标准解码",
+            price1: "¥80",
+            tag1: "基础·机器码修复",
+            item1_1: "Win10 22H2 企业级系统框架",
+            item1_2: "定制动态/静态环境",
+            item1_3: "历史封禁痕迹清理",
+            desc1: "稳定不掉码<br>修复黑机造成的封禁",
+            title2: "底层硬改",
+            price2: "¥128",
+            tag2: "热门·长期稳定",
+            item2_1: "Win10 22H2 企业级系统框架",
+            item2_2: "底层定制动态/静态环境",
+            item2_3: "历史封禁痕迹清理",
+            item2_4: "硬性底层修改与环境优化",
+            item2_5: "关键参数校核与修复",
+            desc2: "适用于多次解码失败的顽固标记<br>解决硬件因素导致的频繁封禁",
+            title3: "红丸定制",
+            price3: "¥168",
+            tag3: "旗舰·定制方案",
+            item3_1: "Win10 22H2 企业级系统框架",
+            item3_2: "历史封禁痕迹清理",
+            item3_3: "底层标记文件硬改",
+            item3_4: "网络与系统环境优化",
+            item3_5: "关键参数校核与修复",
+            item3_6: "内核参数重置",
+            item3_7: "虚拟内存与索引重构",
+            item3_8: "同步微软安全签名",
+            desc3: "适用于多次解码失败的顽固标记<br>环境的最终解决方案<br>90天内质保·永久质保不脱落",
+            footerText: "我们会针对所有可能被系统或应用识别的底层硬件与虚拟化参数，进行一致性处理与标准化优化。<br>覆盖范围包括主板与固件信息、处理器与缓存标识、内存模组参数、存储设备标识、控制器ID、显卡与驱动数据等，从而保证环境在多维度上的稳定性与一致性。<br>本服务仅面向因误封或机器码故障导致游戏无法正常登录的客户，属于电脑的维修与恢复，不涉及其他用途"
+        };
+
+        // 页面加载时替换文字 + 音频兼容修复
+        window.onload = function() {
+            document.getElementById("main-title").innerText = customText.mainTitle;
+            document.getElementById("sub-title").innerText = customText.subTitle;
+            document.getElementById("title1").innerText = customText.title1;
+            document.getElementById("price1").innerText = customText.price1;
+            document.getElementById("tag1").innerText = customText.tag1;
+            document.getElementById("item1-1").innerText = customText.item1_1;
+            document.getElementById("item1-2").innerText = customText.item1_2;
+            document.getElementById("item1-3").innerText = customText.item1_3;
+            document.getElementById("desc1").innerHTML = customText.desc1;
+            document.getElementById("title2").innerText = customText.title2;
+            document.getElementById("price2").innerText = customText.price2;
+            document.getElementById("tag2").innerText = customText.tag2;
+            document.getElementById("item2-1").innerText = customText.item2_1;
+            document.getElementById("item2-2").innerText = customText.item2_2;
+            document.getElementById("item2-3").innerText = customText.item2_3;
+            document.getElementById("item2-4").innerText = customText.item2_4;
+            document.getElementById("item2-5").innerText = customText.item2_5;
+            document.getElementById("desc2").innerHTML = customText.desc2;
+            document.getElementById("title3").innerText = customText.title3;
+            document.getElementById("price3").innerText = customText.price3;
+            document.getElementById("tag3").innerText = customText.tag3;
+            document.getElementById("item3-1").innerText = customText.item3_1;
+            document.getElementById("item3-2").innerText = customText.item3_2;
+            document.getElementById("item3-3").innerText = customText.item3_3;
+            document.getElementById("item3-4").innerText = customText.item3_4;
+            document.getElementById("item3-5").innerText = customText.item3_5;
+            document.getElementById("item3-6").innerText = customText.item3_6;
+            document.getElementById("item3-7").innerText = customText.item3_7;
+            document.getElementById("item3-8").innerText = customText.item3_8;
+            document.getElementById("desc3").innerHTML = customText.desc3;
+            document.getElementById("footer-text").innerHTML = customText.footerText;
+            
+            // 新增：音频兼容修复代码（解决浏览器不自动播放问题）
+            const audio = document.getElementById("bgAudio");
+            // 1. 先尝试自动播放
+            audio.play().catch(() => {
+                // 2. 自动播放失败时，监听页面第一次点击后播放
+                document.addEventListener("click", () => {
+                    audio.play();
+                }, { once: true }); // 只触发一次，避免重复执行
+            });
+        };
+    
+
+        // 打开弹窗函数
+        function openModal(serviceName, price) {
+            document.getElementById("modal-title").innerText = `购买【${serviceName}】¥${price}`;
+            document.getElementById("buyModal").style.display = "flex";
+            // 重置验证码显示
+            document.getElementById("verifyCode").innerText = "验证码将在此显示";
+        }
+
+        // 关闭弹窗函数
+        function closeModal() {
+            document.getElementById("buyModal").style.display = "none";
+        }
+
+        // 生成18位验证码函数
+        function generateCode() {
+            const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            let code = "";
+            for (let i = 0; i < 18; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            document.getElementById("verifyCode").innerText = code;
+        }
+
+        // 点击弹窗外部关闭弹窗（可选优化）
+        window.onclick = function(event) {
+            const modal = document.getElementById("buyModal");
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+    </script>
+</body>
+</html>
